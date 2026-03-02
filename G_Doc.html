@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<link rel="apple-touch-icon" href="https://deinedomain.de/icon.png">
+<link rel="icon" type="image/png" href="https://deinedomain.de/icon.png">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gemini Mobile Export</title>
+    <style>
+        :root {
+            --primary-color: #1a73e8;
+            --bg-color: #f8f9fa;
+        }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px;
+            background-color: var(--bg-color); 
+            box-sizing: border-box;
+        }
+        .card { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 16px; 
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12); 
+            text-align: center; 
+            width: 100%;
+            max-width: 400px;
+        }
+        h2 { margin-top: 0; color: #202124; font-size: 1.5rem; }
+        p { color: #5f6368; font-size: 0.95rem; line-height: 1.4; }
+        
+        input { 
+            width: 100%; 
+            margin: 20px 0; 
+            padding: 15px; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 10px; 
+            font-size: 16px; /* Verhindert Auto-Zoom bei iOS */
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus { border-color: var(--primary-color); }
+
+        button { 
+            background-color: var(--primary-color); 
+            color: white; 
+            border: none; 
+            padding: 16px 20px; 
+            border-radius: 12px; 
+            cursor: pointer; 
+            font-size: 18px; 
+            font-weight: bold;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+            transition: transform 0.1s, background 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:active { transform: scale(0.98); background-color: #1557b0; }
+        
+        #status { 
+            margin-top: 20px; 
+            min-height: 50px;
+            font-size: 0.9rem;
+            color: #5f6368; 
+            word-wrap: break-word;
+        }
+        .success-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 15px;
+            background: #e8f0fe;
+            color: var(--primary-color);
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Doc-Export</h2>
+    <p>Inhalt kopieren, Name vergeben und Button drücken.</p>
+    
+    <input type="text" id="docName" placeholder="Name der Datei...">
+    
+    <button onclick="sendClipboard()">An Google Docs senden</button>
+    
+    <div id="status">Bereit...</div>
+</div>
+
+<script>
+    async function sendClipboard() {
+        const statusDiv = document.getElementById('status');
+        const docNameInput = document.getElementById('docName');
+        const url = "DEINE_WEB_APP_URL"; // HIER DEINE URL EINSETZEN
+
+        try {
+            // Clipboard-Check
+            const text = await navigator.clipboard.readText();
+            if (!text) {
+                statusDiv.style.color = "orange";
+                statusDiv.innerText = "Zwischenablage ist leer. Bitte kopiere zuerst einen Text.";
+                return;
+            }
+
+            statusDiv.style.color = "#5f6368";
+            statusDiv.innerText = "Wird übertragen...";
+
+            const payload = {
+                html: text,
+                name: docNameInput.value || "Mobile Gemini Export"
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            const resultText = await response.text();
+            const result = JSON.parse(resultText);
+
+            if (result.status === "success") {
+                statusDiv.style.color = "green";
+                statusDiv.innerHTML = `✔ Dokument erstellt!<br><a href="${result.url}" target="_blank" class="success-link">Öffnen</a>`;
+                
+                docNameInput.value = "";
+                
+                // Automatisches Öffnen (Wird auf Mobile oft blockiert, daher der Link oben als Backup)
+                setTimeout(() => { window.open(result.url, '_blank'); }, 500);
+            } else {
+                statusDiv.innerText = "Server-Fehler: " + result.message;
+            }
+
+        } catch (err) {
+            console.error(err);
+            statusDiv.style.color = "red";
+            statusDiv.innerText = "Fehler: Clipboard-Zugriff verweigert oder keine HTTPS-Verbindung.";
+        }
+    }
+</script>
+
+</body>
+</html>
